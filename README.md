@@ -2,6 +2,8 @@
 
 **纵横词阵**是一款英语填字网页游戏。根据线索猜出英文单词，把字母填入横竖交错的棋盘。已经填好的交叉字母也能帮助你解开其他线索。
 
+[开始游戏](https://itpromiseland.github.io/wordgrid/)
+
 ## 玩法
 
 1. 在首页选择词表和关卡。
@@ -11,8 +13,8 @@
 
 ## 本地运行
 
-直接用浏览器打开 `wordgrid.html` 即可游玩。游戏由单个 HTML 文件组成，无需安装依赖或执行构建。
+直接用浏览器打开 `index.html` 即可游玩。游戏由单个 HTML 文件组成，无需安装依赖或执行构建。
 
 ## 部署到 GitHub Pages
 
-在仓库的 **Settings → Pages** 中选择 **Deploy from a branch**，将发布来源设为 `main` 分支的 `/(root)`，然后保存。部署完成后，访问 GitHub Pages 站点下的 `/wordgrid.html` 即可开始游戏。
+在仓库的 **Settings → Pages** 中选择 **Deploy from a branch**，将发布来源设为 `main` 分支的 `/(root)`，然后保存。部署完成后，点击上方的「开始游戏」即可游玩。
