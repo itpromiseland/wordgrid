@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>纵横词阵 · 英语填字</title>
+<style>
+  :root{
+    --bg:#F5F1E8;
+    --panel:#FFFDF7;
+    --ink:#1A1C21;
+    --dim:#7C7F88;
+    --line:#E2DACA;
+    --accent:#E8543F;
+    --good:#2F8F6B;
+    --hl:#FBEBC9;
+    --cur:#F6D79C;
+    --shadow:0 10px 30px rgba(40,32,18,.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior:none;
+  }
+  button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;}
+  .hidden{display:none !important;}
+
+  /* ================= 首页 ================= */
+  #home{
+    min-height:100dvh;
+    display:flex;flex-direction:column;
+    padding:28px 20px calc(24px + env(safe-area-inset-bottom));
+    max-width:560px;margin:0 auto;
+  }
+  .hero{padding:12px 4px 22px;}
+  .hero h1{
+    font-size:clamp(30px,7vw,40px);
+    letter-spacing:.06em;
+    margin:0 0 10px;
+    font-weight:800;
+  }
+  .hero h1 span{color:var(--accent);}
+  .hero p{margin:0;color:var(--dim);font-size:14px;line-height:1.7;}
+  .tabs{
+    display:flex;gap:5px;background:#EFE9DB;border-radius:14px;padding:5px;
+    margin-bottom:10px;
+  }
+  .tab{
+    flex:1;height:38px;border-radius:10px;
+    font-size:14px;font-weight:700;color:#6B5C42;
+    transition:background .15s, color .15s;
+  }
+  .tab.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(60,45,20,.08);}
+  .bankdesc{font-size:12px;color:var(--dim);line-height:1.6;margin:0 2px 12px;}
+  .levels{display:grid;gap:10px;}
+  .level{
+    display:flex;align-items:center;gap:14px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:14px 16px;
+    text-align:left;
+    transition:transform .16s ease, box-shadow .16s ease, border-color .16s;
+    width:100%;
+  }
+  .level:active{transform:scale(.985);}
+  .level .idx{
+    width:40px;height:40px;flex:none;
+    border-radius:12px;
+    display:grid;place-items:center;
+    font-weight:800;font-size:17px;
+    background:#F3EDE0;color:#5A4A2E;
+  }
+  .level .info{flex:1;min-width:0;}
+  .level .name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .level .meta{font-size:12px;color:var(--dim);margin-top:4px;}
+  .level .badge{
+    font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;
+    background:#EDF6F1;color:var(--good);
+  }
+  .level .go{font-size:20px;color:#C9C1AE;flex:none;}
+  .foot-tip{margin:20px 4px 0;font-size:12px;color:var(--dim);line-height:1.8;}
+
+  /* ================= 游戏页 ================= */
+  #game{
+    height:100dvh;
+    display:flex;flex-direction:column;
+    padding:0 14px calc(10px + env(safe-area-inset-bottom));
+    max-width:560px;margin:0 auto;
+    gap:10px;
+  }
+  .topbar{
+    display:flex;align-items:center;gap:10px;
+    padding:calc(12px + env(safe-area-inset-top)) 0 4px;
+  }
+  .icon{
+    width:34px;height:34px;border-radius:10px;flex:none;
+    display:grid;place-items:center;font-size:17px;
+    background:#EFE9DB;
+  }
+  .icon:active{transform:scale(.94);}
+  .hinfo{flex:1;min-width:0;font-size:13px;color:var(--dim);display:flex;gap:6px;align-items:baseline;}
+  .hinfo b{color:var(--ink);font-size:14px;}
+  .htime{font-variant-numeric:tabular-nums;font-size:14px;font-weight:700;letter-spacing:.02em;}
+  .chip{
+    font-size:13px;font-weight:600;
+    padding:7px 12px;border-radius:999px;
+    background:#EFE9DB;color:#5A4A2E;
+  }
+  .chip:active{transform:scale(.96);}
+
+  .boardwrap{
+    flex:1;min-height:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .board{
+    display:grid;
+    gap:3px;
+    --cs:40px;
+  }
+  .blank{aspect-ratio:1/1;}
+
+  .cell{
+    position:relative;
+    outline:none;
+    aspect-ratio:1/1;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:7px;
+    display:grid;place-items:center;
+    padding:0;
+    transition:background .12s ease, border-color .12s ease, transform .12s;
+  }
+  .cell .num{
+    position:absolute;left:3px;top:2px;
+    font-size:calc(var(--cs) * .22);
+    line-height:1;
+    color:#8A7D66;
+    font-weight:600;
+  }
+  .cell .ch{
+    font-size:calc(var(--cs) * .44);
+    font-weight:800;
+    letter-spacing:.02em;
+    line-height:1;
+    color:#23262C;
+  }
+  .cell.hl{background:var(--hl);border-color:#EBD9AE;}
+  .cell.cur{background:var(--cur);border-color:#D9A84E;}
+  .cell.solved{background:#E7F3EC;border-color:#BFDCCB;}
+  .cell.solved .ch{color:var(--good);}
+  .cell.wrong{background:#FBE4DF;border-color:#E9A79B;animation:shake .32s ease;}
+  .cell.wrong .ch{color:var(--accent);}
+  .cell.hinted .ch{color:#3D6FA8;}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-3px)}
+    50%{transform:translateX(3px)}
+    75%{transform:translateX(-2px)}
+  }
+
+  .cluebar{
+    display:flex;align-items:stretch;gap:8px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:8px;
+  }
+  .navbtn{
+    width:36px;flex:none;border-radius:10px;
+    background:#F2ECDE;color:#6B5C42;
+    font-size:18px;display:grid;place-items:center;
+  }
+  .navbtn:active{transform:scale(.94);}
+  .clue{
+    flex:1;min-width:0;
+    display:flex;align-items:center;gap:8px;
+    padding:0 2px;
+  }
+  .ctag{
+    flex:none;font-size:11px;font-weight:700;
+    background:#EFE3D0;color:#7A5B2B;
+    padding:3px 8px;border-radius:999px;
+  }
+  .ctext{
+    font-size:15px;font-weight:700;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .clen{flex:none;font-size:11px;color:var(--dim);}
+
+  .kb{
+    display:flex;flex-direction:column;gap:6px;
+    padding-top:2px;
+  }
+  .kbrow{
+    display:flex;justify-content:center;gap:6px;
+  }
+  .key{
+    flex:0 0 calc((100% - 54px) / 10);
+    height:42px;
+    border-radius:9px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    font-size:15px;font-weight:700;
+    color:#2B2E34;
+    display:grid;place-items:center;
+    user-select:none;
+  }
+  .key:active{background:var(--cur);transform:scale(.97);}
+  .key.wide{font-size:13px;font-weight:600;color:#7C7F88;}
+
+  /* ================= 结算 ================= */
+  .overlay{
+    position:fixed;inset:0;z-index:50;
+    background:rgba(28,24,16,.42);
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;
+    backdrop-filter:blur(3px);
+  }
+  .panel{
+    width:100%;max-width:400px;max-height:86dvh;overflow:auto;
+    background:var(--panel);
+    border-radius:22px;
+    padding:24px 22px 18px;
+    box-shadow:var(--shadow);
+    animation:pop .22s ease;
+  }
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+  .wtitle{font-size:24px;font-weight:800;margin:0 0 2px;}
+  .wtitle em{color:var(--accent);font-style:normal;}
+  .wsub{margin:0 0 16px;font-size:13px;color:var(--dim);}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px;}
+  .stat{background:#F5EFE2;border-radius:12px;padding:10px 8px;text-align:center;}
+  .stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums;}
+  .stat span{font-size:11px;color:var(--dim);}
+  .wlist{display:grid;gap:6px;margin:0 0 18px;}
+  .wrow{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:7px 10px;background:#F8F4EA;border-radius:9px;}
+  .wrow b{letter-spacing:.04em;}
+  .wrow span{color:var(--dim);}
+  .actions{display:flex;gap:10px;}
+  .btn{
+    flex:1;height:46px;border-radius:13px;
+    font-size:15px;font-weight:700;
+    display:grid;place-items:center;
+  }
+  .btn.primary{background:var(--accent);color:#fff;}
+  .btn.ghost{background:#F0EADC;color:#5A4A2E;}
+  .btn:active{transform:scale(.97);}
+
+  .toast{
+    position:fixed;left:50%;top:60px;
+    transform:translate(-50%,10px);
+    background:#1F2229;color:#fff;
+    padding:10px 16px;border-radius:12px;
+    font-size:13px;font-weight:600;
+    opacity:0;pointer-events:none;
+    transition:opacity .2s, transform .2s;
+    z-index:60;
+    max-width:86vw;text-align:center;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0);}
+  /* 横屏短屏：棋盘在左，提示与键盘在右 */
+  @media (orientation: landscape) and (max-height: 560px){
+    #game{
+      display:grid;
+      max-width: none;
+      grid-template-columns: minmax(0,1fr) minmax(280px, 360px);
+      grid-template-rows: auto minmax(0, 1fr);
+      align-items: stretch;
+      gap: 4px 16px;
+      padding-bottom: 8px;
+    }
+    .topbar{grid-column: 1 / 3;}
+    .boardwrap{grid-column: 1; grid-row: 2; min-height: 0;}
+    .cluebar{grid-column: 2; grid-row: 2; align-self: start;}
+    .kb{grid-column: 2; grid-row: 2; align-self: end; padding-top: 8px;}
+    .kbrow .key{height: 34px;font-size:14px;}
+  }
+
+  @media (max-width:360px){
+    .key{height:38px;}
+    .ctext{font-size:14px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= 首页 ================= -->
+<main id="home">
+  <div class="hero">
+    <h1>纵横<span>词阵</span></h1>
+    <p>四档词库任选：高中 / 大学 / 考研 / 雅思。<br>看中文提示，把英文单词填进交错的格子，横竖共用一个字母。</p>
+  </div>
+  <div class="tabs" id="bankTabs"></div>
+  <p class="bankdesc" id="bankDesc"></p>
+  <div class="levels" id="levelList"></div>
+  <p class="foot-tip">玩法：点格子 → 看下方提示 → 输入字母。同一个格子属于横竖两个词时，再点一次可切换方向。支持实体键盘，屏幕键盘同样可用。</p>
+</main>
+
+<!-- ================= 游戏页 ================= -->
+<main id="game" class="hidden">
+  <header class="topbar">
+    <button class="icon" id="btnHome" aria-label="返回选关">←</button>
+    <div class="hinfo"><b id="gTitle">第 1 关</b><span id="gProg">0/10 词</span></div>
+    <div class="htime" id="gTime">00:00</div>
+    <button class="chip" id="btnHint">提示</button>
+  </header>
+
+  <div class="boardwrap"><div class="board" id="board"></div></div>
+
+  <div class="cluebar">
+    <button class="navbtn" id="prevClue" aria-label="上一个词">‹</button>
+    <div class="clue">
+      <span class="ctag" id="clueTag">1 横</span>
+      <span class="ctext" id="clueText">点一个格子开始</span>
+      <span class="clen" id="clueLen"></span>
+    </div>
+    <button class="navbtn" id="nextClue" aria-label="下一个词">›</button>
+  </div>
+
+  <div class="kb" id="kb"></div>
+
+  <div id="win" class="overlay hidden">
+    <div class="panel">
+      <p class="wtitle">完成<em>！</em></p>
+      <p class="wsub" id="winSub">全部单词都填对了</p>
+      <div class="stats">
+        <div class="stat"><b id="winTime">0:00</b><span>用时</span></div>
+        <div class="stat"><b id="winWords">10</b><span>单词</span></div>
+        <div class="stat"><b id="winHint">0</b><span>提示</span></div>
+      </div>
+      <div class="wlist" id="winList"></div>
+      <div class="actions">
+        <button class="btn ghost" id="winHome">选关</button>
+        <button class="btn primary" id="winNext">下一关</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 关卡数据 ================= */
+const LEVELS = [{"id":"senior-1","bank":"senior","bankName":"高中","name":"高中 · 基础","desc":"高考 3500 核心词，从日常名词到写作高级表达","rows":9,"cols":9,"grid":[[0,0,1,1,1,1,1,1,0],[1,0,1,0,0,0,0,0,0],[1,0,1,0,1,1,1,1,1],[1,0,1,0,0,0,1,0,0],[1,1,1,1,1,1,1,1,0],[1,0,1,0,0,0,1,0,0],[1,0,1,0,1,1,1,1,1],[0,0,0,0,0,0,1,0,0],[0,0,0,1,1,1,1,1,1]],"words":[{"word":"SUMMER","clue":"n. 夏天","row":0,"col":2,"dir":"across","num":1},{"word":"STATION","clue":"n. 车站","row":0,"col":2,"dir":"down","num":1},{"word":"USEFUL","clue":"adj. 有用的","row":1,"col":0,"dir":"down","num":2},{"word":"RIVER","clue":"n. 河流","row":2,"col":4,"dir":"across","num":3},{"word":"VILLAGE","clue":"n. 村庄","row":2,"col":6,"dir":"down","num":4},{"word":"FRIENDLY","clue":"adj. 友好的","row":4,"col":0,"dir":"across","num":5},{"word":"BRAVE","clue":"adj. 勇敢的","row":6,"col":4,"dir":"across","num":6},{"word":"FOREST","clue":"n. 森林","row":8,"col":3,"dir":"across","num":7}]},{"id":"senior-2","bank":"senior","bankName":"高中","name":"高中 · 进阶","desc":"高考 3500 核心词，从日常名词到写作高级表达","rows":10,"cols":10,"grid":[[0,1,1,1,1,1,1,1,0,1],[0,0,1,0,0,0,0,0,0,1],[0,1,1,1,1,1,1,0,0,1],[1,0,1,0,0,0,0,1,0,1],[1,0,1,0,0,0,0,1,0,1],[1,1,1,1,1,1,1,1,1,1],[1,0,1,0,0,0,0,1,0,0],[1,0,1,0,1,1,1,1,1,1],[1,0,1,0,0,0,0,1,0,0],[1,0,0,1,1,1,1,1,1,1]],"words":[{"word":"SCIENCE","clue":"n. 科学","row":0,"col":1,"dir":"across","num":1},{"word":"CONFIDENT","clue":"adj. 自信的","row":0,"col":2,"dir":"down","num":2},{"word":"ATTEND","clue":"v. 出席","row":0,"col":9,"dir":"down","num":3},{"word":"INVENT","clue":"v. 发明","row":2,"col":1,"dir":"across","num":4},{"word":"JOURNEY","clue":"n. 旅程","row":3,"col":0,"dir":"down","num":5},{"word":"REALIZE","clue":"v. 意识到","row":3,"col":7,"dir":"down","num":6},{"word":"UNDERSTAND","clue":"v. 理解","row":5,"col":0,"dir":"across","num":7},{"word":"DECIDE","clue":"v. 决定","row":7,"col":4,"dir":"across","num":8},{"word":"RESPECT","clue":"v. 尊重","row":9,"col":3,"dir":"across","num":9}]},{"id":"senior-3","bank":"senior","bankName":"高中","name":"高中 · 高阶","desc":"高考 3500 核心词，从日常名词到写作高级表达","rows":11,"cols":11,"grid":[[1,1,1,1,1,1,1,1,1,1,1],[0,0,0,1,0,0,0,0,0,0,0],[0,1,0,1,0,0,1,0,0,0,1],[1,1,1,1,1,0,1,0,0,0,1],[0,1,0,1,0,0,1,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1],[0,1,0,1,0,0,1,0,1,0,1],[0,1,0,1,0,0,1,0,1,0,1],[1,1,1,1,1,1,1,0,1,0,1],[0,1,0,1,0,0,0,0,1,0,1],[1,1,1,1,1,1,1,0,1,0,1]],"words":[{"word":"CONCENTRATE","clue":"v. 集中","row":0,"col":0,"dir":"across","num":1},{"word":"COMPETITIVE","clue":"adj. 有竞争力的","row":0,"col":3,"dir":"down","num":2},{"word":"ADVANTAGE","clue":"n. 优势","row":2,"col":1,"dir":"down","num":3},{"word":"ANXIETY","clue":"n. 焦虑","row":2,"col":6,"dir":"down","num":4},{"word":"TOLERANCE","clue":"n. 宽容","row":2,"col":10,"dir":"down","num":5},{"word":"ADAPT","clue":"v. 适应","row":3,"col":0,"dir":"across","num":6},{"word":"PARTICIPATE","clue":"v. 参与","row":5,"col":0,"dir":"across","num":7},{"word":"AFFORD","clue":"v. 负担得起","row":5,"col":8,"dir":"down","num":8},{"word":"SATISFY","clue":"v. 使满意","row":8,"col":0,"dir":"across","num":9},{"word":"BENEFIT","clue":"n. 益处","row":10,"col":0,"dir":"across","num":10}]},{"id":"college-1","bank":"college","bankName":"大学","name":"大学 · 基础","desc":"四六级高频词汇，覆盖学术写作常用动词与名词","rows":9,"cols":9,"grid":[[1,0,1,1,1,1,1,1,0],[1,0,1,0,0,0,1,0,1],[1,0,1,0,0,0,1,0,1],[1,0,1,0,0,0,1,0,1],[1,1,1,1,1,1,1,1,1],[1,0,1,0,1,0,0,0,1],[0,1,1,1,1,1,1,0,1],[0,0,0,0,1,0,0,0,1],[0,1,1,1,1,1,1,0,0]],"words":[{"word":"ASPECT","clue":"n. 方面","row":0,"col":0,"dir":"down","num":1},{"word":"APPEAL","clue":"v. 呼吁","row":0,"col":2,"dir":"across","num":2},{"word":"ATTRACT","clue":"v. 吸引","row":0,"col":2,"dir":"down","num":2},{"word":"ADOPT","clue":"v. 采纳","row":0,"col":6,"dir":"down","num":3},{"word":"APPROVE","clue":"v. 批准","row":1,"col":8,"dir":"down","num":4},{"word":"CHARACTER","clue":"n. 性格","row":4,"col":0,"dir":"across","num":5},{"word":"AWARE","clue":"adj. 意识到的","row":4,"col":4,"dir":"down","num":6},{"word":"ATTACH","clue":"v. 附加","row":6,"col":1,"dir":"across","num":7},{"word":"ASSESS","clue":"v. 评估","row":8,"col":1,"dir":"across","num":8}]},{"id":"college-2","bank":"college","bankName":"大学","name":"大学 · 进阶","desc":"四六级高频词汇，覆盖学术写作常用动词与名词","rows":10,"cols":10,"grid":[[1,1,1,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,1,0,0],[1,0,1,1,1,1,1,1,1,1],[1,0,1,0,0,0,0,1,0,0],[1,0,1,0,0,1,0,1,0,1],[1,1,1,1,1,1,1,1,1,1],[1,0,1,0,0,1,0,1,0,1],[1,0,1,0,0,1,0,1,0,1],[1,0,0,0,0,1,0,0,0,1],[0,0,1,1,1,1,1,1,1,0]],"words":[{"word":"CONSTRUCT","clue":"v. 建造","row":0,"col":0,"dir":"across","num":1},{"word":"CONFLICT","clue":"n. 冲突","row":0,"col":7,"dir":"down","num":2},{"word":"CRUCIAL","clue":"adj. 至关重要的","row":2,"col":0,"dir":"down","num":3},{"word":"CONVINCE","clue":"v. 说服","row":2,"col":2,"dir":"across","num":4},{"word":"COMMIT","clue":"v. 承诺","row":2,"col":2,"dir":"down","num":4},{"word":"CRISIS","clue":"n. 危机","row":4,"col":5,"dir":"down","num":5},{"word":"CLAIM","clue":"v. 声称","row":4,"col":9,"dir":"down","num":6},{"word":"COMMERCIAL","clue":"adj. 商业的","row":5,"col":0,"dir":"across","num":7},{"word":"CONSIST","clue":"v. 组成","row":9,"col":2,"dir":"across","num":8}]},{"id":"college-3","bank":"college","bankName":"大学","name":"大学 · 高阶","desc":"四六级高频词汇，覆盖学术写作常用动词与名词","rows":11,"cols":11,"grid":[[1,1,1,1,1,1,1,1,1,0,1],[1,0,0,0,0,0,0,0,0,0,1],[1,0,0,1,1,1,1,1,1,0,1],[1,0,0,1,0,0,1,0,0,0,1],[1,0,0,1,0,0,1,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1],[1,0,0,1,0,0,1,0,1,0,1],[1,0,0,0,0,0,1,0,1,0,1],[0,1,1,1,1,1,1,0,1,0,1],[0,0,0,0,0,0,0,0,1,0,1],[0,1,1,1,1,1,1,1,1,0,0]],"words":[{"word":"ALLEVIATE","clue":"v. 减轻","row":0,"col":0,"dir":"across","num":1},{"word":"ALLOCATE","clue":"v. 分配","row":0,"col":0,"dir":"down","num":1},{"word":"COMPLEMENT","clue":"v. 补充","row":0,"col":10,"dir":"down","num":2},{"word":"ATTAIN","clue":"v. 达到","row":2,"col":3,"dir":"across","num":3},{"word":"AMEND","clue":"v. 修订","row":2,"col":3,"dir":"down","num":3},{"word":"ANALOGY","clue":"n. 类比","row":2,"col":6,"dir":"down","num":4},{"word":"ACKNOWLEDGE","clue":"v. 承认","row":5,"col":0,"dir":"across","num":5},{"word":"DERIVE","clue":"v. 得出","row":5,"col":8,"dir":"down","num":6},{"word":"CONVEY","clue":"v. 传达","row":8,"col":1,"dir":"across","num":7},{"word":"ACCURATE","clue":"adj. 准确的","row":10,"col":1,"dir":"across","num":8}]},{"id":"kaoyan-1","bank":"kaoyan","bankName":"考研","name":"考研 · 基础","desc":"考研核心词，长难词更多，认读与拼写双重考验","rows":9,"cols":9,"grid":[[0,0,1,1,1,1,1,0,1],[1,0,1,0,0,0,0,0,1],[1,0,1,0,1,1,1,1,1],[1,0,1,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1],[1,0,1,0,1,0,1,0,1],[1,0,1,0,1,0,1,0,1],[0,0,1,0,1,0,1,0,1],[0,1,1,1,1,1,1,0,1]],"words":[{"word":"ALTER","clue":"v. 改变","row":0,"col":2,"dir":"across","num":1},{"word":"AMBIGUOUS","clue":"adj. 模棱两可的","row":0,"col":2,"dir":"down","num":1},{"word":"AUTHENTIC","clue":"adj. 真实的","row":0,"col":8,"dir":"down","num":2},{"word":"ATTAIN","clue":"v. 达到","row":1,"col":0,"dir":"down","num":3},{"word":"ASSET","clue":"n. 资产","row":2,"col":4,"dir":"across","num":4},{"word":"AGGRAVATE","clue":"v. 加重","row":4,"col":0,"dir":"across","num":5},{"word":"AMPLE","clue":"adj. 充足的","row":4,"col":4,"dir":"down","num":6},{"word":"AMEND","clue":"v. 修正","row":4,"col":6,"dir":"down","num":7},{"word":"ASCEND","clue":"v. 上升","row":8,"col":1,"dir":"across","num":8}]},{"id":"kaoyan-2","bank":"kaoyan","bankName":"考研","name":"考研 · 进阶","desc":"考研核心词，长难词更多，认读与拼写双重考验","rows":10,"cols":10,"grid":[[1,1,1,1,1,0,1,1,1,1],[0,0,0,0,1,0,1,0,0,0],[1,0,1,1,1,1,1,1,1,0],[1,0,1,0,1,0,1,0,0,1],[1,0,1,0,1,0,0,1,0,1],[1,1,1,1,1,1,1,1,1,1],[1,0,1,0,1,0,0,1,0,1],[1,0,1,0,1,0,0,1,0,1],[1,0,1,0,0,0,0,1,0,0],[1,0,0,1,1,1,1,1,1,1]],"words":[{"word":"BREED","clue":"v. 繁殖","row":0,"col":0,"dir":"across","num":1},{"word":"DIMINISH","clue":"v. 减少","row":0,"col":4,"dir":"down","num":2},{"word":"BOND","clue":"n. 纽带","row":0,"col":6,"dir":"across","num":3},{"word":"BIAS","clue":"n. 偏见","row":0,"col":6,"dir":"down","num":3},{"word":"DISCLOSE","clue":"v. 披露","row":2,"col":0,"dir":"down","num":4},{"word":"COMPACT","clue":"adj. 紧凑的","row":2,"col":2,"dir":"across","num":5},{"word":"CHANNEL","clue":"n. 渠道","row":2,"col":2,"dir":"down","num":5},{"word":"BATCH","clue":"n. 一批","row":3,"col":9,"dir":"down","num":6},{"word":"DERIVE","clue":"v. 得出","row":4,"col":7,"dir":"down","num":7},{"word":"CONSISTENT","clue":"adj. 一致的","row":5,"col":0,"dir":"across","num":8},{"word":"DESCEND","clue":"v. 下降","row":9,"col":3,"dir":"across","num":9}]},{"id":"kaoyan-3","bank":"kaoyan","bankName":"考研","name":"考研 · 高阶","desc":"考研核心词，长难词更多，认读与拼写双重考验","rows":11,"cols":11,"grid":[[1,1,1,1,0,1,0,1,1,1,1],[0,0,0,1,0,1,0,1,0,0,0],[1,0,0,1,0,1,0,1,1,1,1],[1,0,0,1,0,1,0,1,0,1,0],[1,0,0,1,0,1,0,1,0,1,0],[1,1,1,1,1,1,1,1,1,1,1],[1,0,1,0,0,1,0,0,0,1,0],[0,1,1,1,1,0,1,1,1,1,1],[0,0,1,0,0,0,0,0,0,1,0],[0,0,1,0,0,1,1,1,1,1,0],[1,1,1,1,1,0,0,0,0,0,0]],"words":[{"word":"SOAR","clue":"v. 猛增","row":0,"col":0,"dir":"across","num":1},{"word":"RETAIN","clue":"v. 保留","row":0,"col":3,"dir":"down","num":2},{"word":"RADICAL","clue":"adj. 激进的","row":0,"col":5,"dir":"down","num":3},{"word":"RELY","clue":"v. 依赖","row":0,"col":7,"dir":"across","num":4},{"word":"REVIVE","clue":"v. 复兴","row":0,"col":7,"dir":"down","num":4},{"word":"GRASP","clue":"v. 理解","row":2,"col":0,"dir":"down","num":5},{"word":"VAST","clue":"adj. 巨大的","row":2,"col":7,"dir":"across","num":6},{"word":"SCRUTINY","clue":"n. 仔细审查","row":2,"col":9,"dir":"down","num":7},{"word":"SPONTANEOUS","clue":"adj. 自发的","row":5,"col":0,"dir":"across","num":8},{"word":"OBLIGE","clue":"v. 迫使","row":5,"col":2,"dir":"down","num":9},{"word":"FLAW","clue":"n. 缺陷","row":7,"col":1,"dir":"across","num":10},{"word":"RIGID","clue":"adj. 僵化的","row":7,"col":6,"dir":"across","num":11},{"word":"UNIFY","clue":"v. 统一","row":9,"col":5,"dir":"across","num":12},{"word":"EXERT","clue":"v. 施加","row":10,"col":0,"dir":"across","num":13}]},{"id":"ielts-1","bank":"ielts","bankName":"雅思","name":"雅思 · 基础","desc":"雅思学术词汇，按主题分布：教育、环境、经济、社会","rows":9,"cols":9,"grid":[[1,0,1,1,1,1,1,0,0],[1,0,1,0,0,0,0,1,0],[1,0,1,0,0,1,1,1,1],[1,0,1,0,0,1,0,1,0],[1,1,1,1,1,1,1,1,0],[1,0,1,0,0,1,0,1,0],[1,0,0,1,1,1,1,1,1],[0,0,0,0,0,1,0,0,0],[0,1,1,1,1,1,1,1,1]],"words":[{"word":"OPINION","clue":"n. 观点","row":0,"col":0,"dir":"down","num":1},{"word":"SCORE","clue":"n. 分数","row":0,"col":2,"dir":"across","num":2},{"word":"SOURCE","clue":"n. 来源","row":0,"col":2,"dir":"down","num":2},{"word":"CAREER","clue":"n. 职业","row":1,"col":7,"dir":"down","num":3},{"word":"EXAM","clue":"n. 考试","row":2,"col":5,"dir":"across","num":4},{"word":"EXAMPLE","clue":"n. 例子","row":2,"col":5,"dir":"down","num":4},{"word":"INCREASE","clue":"v. 增加","row":4,"col":0,"dir":"across","num":5},{"word":"REPORT","clue":"n. 报告","row":6,"col":3,"dir":"across","num":6},{"word":"ACADEMIC","clue":"adj. 学术的","row":8,"col":1,"dir":"across","num":7}]},{"id":"ielts-2","bank":"ielts","bankName":"雅思","name":"雅思 · 进阶","desc":"雅思学术词汇，按主题分布：教育、环境、经济、社会","rows":10,"cols":10,"grid":[[1,0,0,1,1,1,1,1,0,0],[1,0,1,0,1,0,0,1,0,1],[1,0,1,0,1,0,0,1,0,1],[1,0,1,0,1,0,0,1,0,1],[1,0,1,0,1,0,0,1,0,1],[1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,1,0,1,0,0],[1,0,1,1,1,1,1,1,1,1],[1,0,0,0,0,1,0,0,0,0],[1,0,1,1,1,1,1,1,1,1]],"words":[{"word":"CURRICULUM","clue":"n. 课程体系","row":0,"col":0,"dir":"down","num":1},{"word":"TRADE","clue":"n. 贸易","row":0,"col":3,"dir":"across","num":2},{"word":"RETIRE","clue":"v. 退休","row":0,"col":4,"dir":"down","num":3},{"word":"EXERCISE","clue":"n. 锻炼","row":0,"col":7,"dir":"down","num":4},{"word":"OCEAN","clue":"n. 海洋","row":1,"col":2,"dir":"down","num":5},{"word":"URBAN","clue":"adj. 城市的","row":1,"col":9,"dir":"down","num":6},{"word":"CONGESTION","clue":"n. 拥堵","row":5,"col":0,"dir":"across","num":7},{"word":"SKILL","clue":"n. 技能","row":5,"col":5,"dir":"down","num":8},{"word":"BUSINESS","clue":"n. 商业","row":7,"col":2,"dir":"across","num":9},{"word":"EMPLOYER","clue":"n. 雇主","row":9,"col":2,"dir":"across","num":10}]},{"id":"ielts-3","bank":"ielts","bankName":"雅思","name":"雅思 · 高阶","desc":"雅思学术词汇，按主题分布：教育、环境、经济、社会","rows":11,"cols":11,"grid":[[0,0,1,1,1,1,1,1,1,1,1],[1,0,0,0,1,0,0,0,0,1,0],[1,0,1,0,1,0,1,0,0,1,0],[1,0,1,0,1,0,1,1,1,1,1],[1,0,1,0,1,0,1,0,0,1,0],[1,1,1,1,1,1,1,1,1,1,1],[1,0,1,0,1,0,1,0,0,1,0],[1,0,1,0,0,1,1,1,1,1,0],[1,0,1,0,0,0,1,0,0,0,0],[1,0,1,0,0,0,1,0,0,0,0],[1,0,0,1,1,1,1,1,1,1,0]],"words":[{"word":"EMPIRICAL","clue":"adj. 实证的","row":0,"col":2,"dir":"across","num":1},{"word":"PARADOX","clue":"n. 悖论","row":0,"col":4,"dir":"down","num":2},{"word":"AUDIENCE","clue":"n. 受众","row":0,"col":9,"dir":"down","num":3},{"word":"PROSPERITY","clue":"n. 繁荣","row":1,"col":0,"dir":"down","num":4},{"word":"INHERENT","clue":"adj. 固有的","row":2,"col":2,"dir":"down","num":5},{"word":"IMMIGRANT","clue":"n. 移民","row":2,"col":6,"dir":"down","num":6},{"word":"MEDIA","clue":"n. 媒体","row":3,"col":6,"dir":"across","num":7},{"word":"PREDOMINANT","clue":"adj. 主要的","row":5,"col":0,"dir":"across","num":8},{"word":"CRIME","clue":"n. 犯罪","row":7,"col":5,"dir":"across","num":9},{"word":"PROTEST","clue":"n. 抗议","row":10,"col":3,"dir":"across","num":10}]}];
+
+/* ================= 状态 ================= */
+const state = {
+  li: 0,
+  p: null,
+  dir: 'across',
+  cur: null,
+  cells: new Map(),
+  words: [],
+  solved: 0,
+  hints: 0,
+  startTs: 0,
+  elapsed: 0,
+  timerId: null,
+  done: false,
+  sizePx: 40
+};
+
+const $ = id => document.getElementById(id);
+const boardEl = $('board');
+
+/* ================= 首页 ================= */
+const BANK_TABS = (() => {
+  const seen = new Map();
+  LEVELS.forEach(l => { if (!seen.has(l.bank)) seen.set(l.bank, { id: l.bank, name: l.bankName, desc: l.desc }); });
+  return [...seen.values()];
+})();
+let curBank = BANK_TABS[0].id;
+
+function bestKey(id){ return 'wordgrid.best.' + id; }
+
+function renderHome(){
+  const tabs = $('bankTabs');
+  tabs.innerHTML = '';
+  BANK_TABS.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (b.id === curBank ? ' on' : '');
+    btn.textContent = b.name;
+    btn.addEventListener('click', () => { curBank = b.id; renderHome(); });
+    tabs.appendChild(btn);
+  });
+  const meta = BANK_TABS.find(b => b.id === curBank);
+  $('bankDesc').textContent = meta.desc;
+
+  const list = $('levelList');
+  list.innerHTML = '';
+  LEVELS.forEach((p, i) => {
+    if (p.bank !== curBank) return;
+    const sameBank = LEVELS.filter(x => x.bank === curBank);
+    const no = sameBank.indexOf(p) + 1;
+    const best = parseFloat(localStorage.getItem(bestKey(p.id)) || '0');
+    const btn = document.createElement('button');
+    btn.className = 'level';
+    btn.innerHTML =
+      '<span class="idx">' + no + '</span>' +
+      '<span class="info">' +
+        '<span class="name">' + p.name.split(' · ')[1] + '词表' +
+          (best ? '<span class="badge">最佳 ' + fmt(best) + '</span>' : '') +
+        '</span>' +
+        '<span class="meta">' + p.cols + '×' + p.rows + ' 盘 · ' + p.words.length + ' 个单词 · 例 ' +
+          p.words.slice(0, 2).map(w => w.word).join(' / ') + '</span>' +
+      '</span>' +
+      '<span class="go">›</span>';
+    btn.addEventListener('click', () => startLevel(i));
+    list.appendChild(btn);
+  });
+}
+
+function fmt(sec){
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+/* ================= 进入关卡 ================= */
+function startLevel(i){
+  state.li = i;
+  state.p = LEVELS[i];
+  state.dir = 'across';
+  state.cur = null;
+  state.solved = 0;
+  state.hints = 0;
+  state.elapsed = 0;
+  state.done = false;
+  state.cells = new Map();
+  state.words = [];
+
+  buildModel();
+  renderBoard();
+  renderKeys();
+  updateHUD();
+  $('home').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  $('win').classList.add('hidden');
+
+  // 默认选中第一个词的首格
+  const first = state.words.find(w => !w.solved);
+  if (first) setCursor(first.idxCells[0], false);
+
+  startTimer();
+  fitBoard();
+  requestAnimationFrame(fitBoard);
+}
+
+function buildModel(){
+  const p = state.p;
+  state.words = p.words.map((w, idx) => ({
+    ...w, id: idx, solved: false, idxCells: [], el: null
+  }));
+
+  state.words.forEach(w => {
+    const dr = w.dir === 'down' ? 1 : 0;
+    const dc = w.dir === 'across' ? 1 : 0;
+    for (let i = 0; i < w.word.length; i++){
+      const r = w.row + dr * i, c = w.col + dc * i;
+      const key = r + ',' + c;
+      let cell = state.cells.get(key);
+      if (!cell){
+        cell = { r, c, sol: '', letter: '', num: 0, across: null, down: null, el: null };
+        state.cells.set(key, cell);
+      }
+      cell.sol = w.word[i];
+      if (i === 0) cell.num = w.num;
+      if (w.dir === 'across') cell.across = w; else cell.down = w;
+      w.idxCells.push(cell);
+    }
+  });
+}
+
+/* ================= 渲染棋盘 ================= */
+function renderBoard(){
+  const p = state.p;
+  boardEl.innerHTML = '';
+  boardEl.style.gridTemplateColumns = 'repeat(' + p.cols + ', 1fr)';
+  boardEl.style.setProperty('--cols', p.cols);
+
+  for (let r = 0; r < p.rows; r++){
+    for (let c = 0; c < p.cols; c++){
+      const cell = state.cells.get(r + ',' + c);
+      if (!cell){
+        const blank = document.createElement('div');
+        blank.className = 'blank';
+        boardEl.appendChild(blank);
+        continue;
+      }
+      const el = document.createElement('button');
+      el.className = 'cell';
+      el.dataset.r = r; el.dataset.c = c;
+      el.innerHTML = '<span class="num">' + (cell.num || '') + '</span><span class="ch"></span>';
+      el.addEventListener('click', () => onCellClick(cell));
+      cell.el = el;
+      boardEl.appendChild(el);
+    }
+  }
+  fitBoard();
+}
+
+function fitBoard(){
+  const p = state.p;
+  if (!p) return;
+  const availH = boardEl.parentElement.clientHeight;
+  const availW = boardEl.parentElement.clientWidth;
+  if (!availW || !availH) return;
+  const gap = 3;
+  const byWidth = (availW - gap * (p.cols - 1)) / p.cols;
+  const byHeight = (availH - gap * (p.rows - 1)) / p.rows;
+  const cs = Math.floor(Math.min(byWidth, byHeight));
+  state.sizePx = cs;
+  boardEl.style.width = (cs * p.cols + gap * (p.cols - 1)) + 'px';
+  boardEl.style.setProperty('--cs', cs + 'px');
+}
+
+/* ================= 光标与高亮 ================= */
+function currentWord(){
+  if (!state.cur) return null;
+  return state.cur[state.dir] || null;
+}
+
+function setCursor(cell, toggle){
+  if (!cell || state.done) return;
+  const same = state.cur && state.cur.r === cell.r && state.cur.c === cell.c;
+  const acrossOK = cell.across && !cell.across.solved;
+  const downOK = cell.down && !cell.down.solved;
+  let dir;
+
+  if (!acrossOK && !downOK) return;          // 横竖两个词都已完成
+  if (acrossOK && !downOK) dir = 'across';
+  else if (!acrossOK && downOK) dir = 'down';
+  else {
+    dir = state.dir;
+    if (!cell[dir] || cell[dir].solved) dir = (dir === 'across' ? 'down' : 'across');
+    if (toggle && same) dir = (dir === 'across' ? 'down' : 'across');
+  }
+
+  state.cur = cell;
+  state.dir = dir;
+  refreshHighlight();
+  updateClue();
+}
+
+function onCellClick(cell){
+  if (state.done) return;
+  setCursor(cell, true);
+}
+
+let focusedWord = null;
+
+function refreshHighlight(){
+  state.cells.forEach(cell => {
+    if (!cell.el) return;
+    cell.el.classList.remove('hl', 'cur');
+  });
+  const w = currentWord();
+  if (!w) return;
+  w.idxCells.forEach(cell => {
+    cell.el.classList.add('hl');
+  });
+  if (state.cur) state.cur.el.classList.add('cur');
+}
+
+function updateClue(){
+  const w = currentWord();
+  if (!w){ $('clueText').textContent = '点一个格子开始'; return; }
+  $('clueTag').textContent = w.num + ' ' + (w.dir === 'across' ? '横' : '竖');
+  $('clueText').textContent = w.clue + (w.solved ? ' ✓' : '');
+  $('clueLen').textContent = w.word.length + ' 字母';
+}
+
+/* ================= 输入 ================= */
+function typeLetter(ch){
+  if (state.done) return;
+  const w = currentWord();
+  if (!w) return;
+  if (w.solved){
+    // 切到下一个未完成词
+    jumpWord(1);
+    return;
+  }
+  let cell = state.cur;
+  if (!cell || !w.idxCells.includes(cell)) cell = w.idxCells.find(c => !c.letter) || w.idxCells[0];
+  clearWrong(w);
+  // 该格属于已完成的交叉词时，改写字母会把那个词打回未完成
+  unsolveIfConflicts(cell, ch);
+  cell.letter = ch;
+  if (cell.el){
+    cell.el.querySelector('.ch').textContent = ch;
+    cell.el.classList.remove('hinted');
+  }
+  advance(w, cell);
+  checkWords(cell);
+}
+
+function unsolveIfConflicts(cell, ch){
+  [cell.across, cell.down].forEach(w => {
+    if (!w || !w.solved) return;
+    const idx = w.idxCells.indexOf(cell);
+    if (w.word[idx] !== ch){
+      w.solved = false;
+      state.solved = Math.max(0, state.solved - 1);
+      w.idxCells.forEach(c => c.el && c.el.classList.remove('solved'));
+      updateHUD();
+      updateClue();
+    }
+  });
+}
+
+function advance(w, from){
+  const i = w.idxCells.indexOf(from);
+  const nextCell = w.idxCells[i + 1];
+  if (nextCell){
+    state.cur = nextCell;
+    refreshHighlight();
+    updateClue();
+  }
+}
+
+function erase(){
+  if (state.done) return;
+  const w = currentWord();
+  if (!w || w.solved) return;
+  let cell = state.cur;
+  if (!cell) return;
+  if (!cell.letter){
+    const i = w.idxCells.indexOf(cell);
+    const prev = w.idxCells[i - 1];
+    if (!prev) return;
+    cell = prev;
+    state.cur = prev;
+  }
+  if (cell.letter === '' && cell.sol) return;
+  unsolveIfConflicts(cell, '');
+  cell.letter = '';
+  cell.el.querySelector('.ch').textContent = '';
+  cell.el.classList.remove('hinted');
+  clearWrong(w);
+  refreshHighlight();
+  updateClue();
+}
+
+/* ================= 判词 ================= */
+function checkWords(cell){
+  const list = [cell.across, cell.down].filter(Boolean);
+  const seen = new Set();
+  list.forEach(w => {
+    if (!w || w.solved || seen.has(w.id)) return;
+    seen.add(w.id);
+    const full = w.idxCells.every(c => c.letter);
+    if (!full) return;
+    const text = w.idxCells.map(c => c.letter).join('');
+    if (text === w.word){
+      w.solved = true;
+      state.solved++;
+      w.idxCells.forEach(c => {
+        c.el.classList.remove('wrong', 'hl', 'cur');
+        c.el.classList.add('solved');
+      });
+      showToast(w.word + ' · ' + w.clue);
+      updateHUD();
+      updateClue();
+      if (state.solved === state.words.length){
+        finish();
+      } else {
+        // 自动跳到下一个未完成的词
+        setTimeout(() => {
+          if (state.done) return;
+          const cw = currentWord();
+          if (cw && cw.id !== w.id) return;   // 玩家已经开始下一个词
+          jumpWord(1, true);
+        }, 420);
+      }
+    } else {
+      w.idxCells.forEach(c => {
+        c.el.classList.add('wrong');
+        c.el.classList.remove('hl', 'cur');
+      });
+      setTimeout(() => {
+        w.idxCells.forEach(c => c.el && c.el.classList.remove('wrong'));
+        if (!state.done) refreshHighlight();
+      }, 900);
+    }
+  });
+}
+
+function clearWrong(w){
+  w.idxCells.forEach(c => c.el && c.el.classList.remove('wrong'));
+}
+
+/* ================= 词间导航 ================= */
+function jumpWord(step, auto){
+  const w = currentWord();
+  const order = state.words.slice().sort((a, b) => a.num - b.num);
+  let base = w ? order.findIndex(x => x.id === w.id) : -1;
+  for (let k = 1; k <= order.length; k++){
+    const idx = ((base + step * k) % order.length + order.length) % order.length;
+    const cand = order[idx];
+    if (cand.solved) continue;
+    const target = cand.idxCells.find(c => !c.letter) ||
+      (state.cur && cand.idxCells.includes(state.cur) && state.cur) ||
+      cand.idxCells[0];
+    state.cur = target;
+    state.dir = cand.dir;
+    refreshHighlight();
+    updateClue();
+    return;
+  }
+}
+
+/* ================= HUD / 计时 ================= */
+function updateHUD(){
+  const p = state.p;
+  $('gTitle').textContent = p.name;
+  $('gProg').textContent = state.solved + '/' + p.words.length + ' 词';
+  $('btnHint').textContent = '提示';
+}
+
+function startTimer(){
+  stopTimer();
+  state.startTs = Date.now();
+  state.elapsed = 0;
+  $('gTime').textContent = '0:00';
+  state.timerId = setInterval(() => {
+    state.elapsed = (Date.now() - state.startTs) / 1000;
+    $('gTime').textContent = fmt(state.elapsed);
+  }, 1000);
+}
+
+function stopTimer(){
+  if (state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+}
+
+/* ================= 提示 ================= */
+function useHint(){
+  if (state.done) return;
+  const w = currentWord();
+  if (!w || w.solved){ jumpWord(1); return; }
+  const target = w.idxCells.find(c => !c.letter) || state.cur;
+  if (!target) return;
+  if (target.letter === target.sol) return;
+  clearWrong(w);
+  target.letter = target.sol;
+  target.el.querySelector('.ch').textContent = target.sol;
+  target.el.classList.add('hinted');
+  state.hints++;
+  checkWords(target);
+  advance(w, target);
+  if (state.hints === 1) showToast('已帮你填一个字母，其余自己完成');
+}
+
+/* ================= 结算 ================= */
+function finish(){
+  state.done = true;
+  stopTimer();
+  $('toast').classList.remove('on');
+  state.elapsed = (Date.now() - state.startTs) / 1000;
+
+  const li = state.li;
+  const levelId = state.p.id;
+  const best = parseFloat(localStorage.getItem(bestKey(levelId)) || '0');
+  const isBest = !best || state.elapsed < best;
+  if (isBest) localStorage.setItem(bestKey(levelId), String(state.elapsed));
+
+  $('winTime').textContent = fmt(state.elapsed);
+  $('winWords').textContent = state.words.length;
+  $('winHint').textContent = state.hints;
+  $('winSub').textContent = state.p.name + ' · ' +
+    (isBest && best ? '新纪录，比上次快了 ' + fmt(best - state.elapsed) : '全部单词都填对了');
+
+  const list = $('winList');
+  list.innerHTML = '';
+  state.words.slice().sort((a, b) => a.word.localeCompare(b.word)).forEach(w => {
+    const row = document.createElement('div');
+    row.className = 'wrow';
+    row.innerHTML = '<b>' + w.word + '</b><span>' + w.clue + '</span>';
+    list.appendChild(row);
+  });
+
+  const sameBank = LEVELS.filter(x => x.bank === state.p.bank);
+  const pos = sameBank.indexOf(state.p);
+  const hasNext = pos >= 0 && pos < sameBank.length - 1;
+  state.nextIndex = hasNext ? LEVELS.indexOf(sameBank[pos + 1]) : -1;
+  $('winNext').classList.toggle('hidden', !hasNext);
+  $('win').classList.remove('hidden');
+}
+
+/* ================= 屏幕键盘 ================= */
+const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+function renderKeys(){
+  const kb = $('kb');
+  if (kb.dataset.built) return;
+  kb.dataset.built = '1';
+  kb.innerHTML = '';
+  ROWS.forEach((row, ri) => {
+    const r = document.createElement('div');
+    r.className = 'kbrow';
+    const keys = row.split('');
+    if (ri === 2) r.style.gridTemplateColumns = 'repeat(9, 1fr)';
+    else r.style.gridTemplateColumns = 'repeat(' + keys.length + ', 1fr)';
+    if (ri === 2){
+      const pad = document.createElement('div'); r.appendChild(pad); pad.style.visibility = 'hidden';
+    }
+    keys.forEach(ch => {
+      const b = document.createElement('button');
+      b.className = 'key';
+      b.textContent = ch;
+      b.addEventListener('click', () => typeLetter(ch));
+      r.appendChild(b);
+    });
+    if (ri === 2){
+      const del = document.createElement('button');
+      del.className = 'key wide';
+      del.textContent = '⌫';
+      del.addEventListener('click', erase);
+      r.appendChild(del);
+    }
+    kb.appendChild(r);
+  });
+}
+
+/* ================= 提示气泡 ================= */
+let toastTimer = null;
+function showToast(text){
+  const t = $('toast');
+  t.textContent = text;
+  const clue = document.querySelector('.cluebar').getBoundingClientRect();
+  t.style.top = Math.max(56, clue.top - 44) + 'px';
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 1600);
+}
+
+/* ================= 事件绑定 ================= */
+$('btnHome').addEventListener('click', () => {
+  stopTimer();
+  $('game').classList.add('hidden');
+  $('win').classList.add('hidden');
+  $('home').classList.remove('hidden');
+  renderHome();
+});
+$('btnHint').addEventListener('click', useHint);
+$('prevClue').addEventListener('click', () => jumpWord(-1));
+$('nextClue').addEventListener('click', () => jumpWord(1));
+$('winHome').addEventListener('click', () => {
+  $('game').classList.add('hidden');
+  $('win').classList.add('hidden');
+  $('home').classList.remove('hidden');
+  renderHome();
+});
+$('winNext').addEventListener('click', () => {
+  if (state.nextIndex >= 0) startLevel(state.nextIndex);
+});
+
+document.addEventListener('keydown', e => {
+  if ($('game').classList.contains('hidden')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^[a-zA-Z]$/.test(e.key)){
+    e.preventDefault();
+    typeLetter(e.key.toUpperCase());
+    return;
+  }
+  if (e.key === 'Backspace'){
+    e.preventDefault();
+    erase();
+    return;
+  }
+  if (e.key === ' '){
+    e.preventDefault();
+    if (state.cur) setCursor(state.cur, true);
+    return;
+  }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+    e.preventDefault();
+    jumpWord(e.key === 'ArrowRight' ? 1 : -1);
+  }
+});
+
+window.addEventListener('resize', fitBoard);
+if (window.ResizeObserver){
+  new ResizeObserver(fitBoard).observe(document.querySelector('.boardwrap'));
+}
+
+renderHome();
+renderKeys();
+</script>
+</body>
+</html>
